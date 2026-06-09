@@ -1,0 +1,14 @@
+<div class="stok-modal" :class="{ show: show }">
+    <div class="stok-content">
+        <span class="close" @click="$emit('close')">&times;</span>
+        <div class="modal-header" style="margin-bottom: 20px;">
+            <slot name="header"></slot>
+        </div>
+        <div class="modal-body" style="margin-bottom: 20px;">
+            <slot name="body"></slot>
+        </div>
+        <div class="modal-footer" style="text-align: right; display: flex; gap: 10px; justify-content: flex-end;">
+            <slot name="footer"></slot>
+        </div>
+    </div>
+</div>

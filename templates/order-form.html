@@ -1,0 +1,91 @@
+<div class="card">
+    <h3 style="color: var(--primary-color); margin-bottom: 20px; display: flex; align-items: center; gap: 10px;">
+        <i class="fas fa-cart-plus" style="color: var(--secondary-color);"></i> Buat Delivery Order Baru
+    </h3>
+    <p style="font-size: 14px; color: var(--text-light); margin-bottom: 20px;">
+        Formulir ini digunakan untuk merekam pemesanan dan pengiriman bahan ajar baru ke UT Daerah.
+    </p>
+
+    <form @submit.prevent="submitOrder">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px;">
+            <!-- Nomor DO (Auto-generated) -->
+            <div class="form-group">
+                <label>Nomor Delivery Order (Otomatis)</label>
+                <input type="text" :value="nextDoNumber" readonly style="background-color: #f1f5f9; font-weight: 600; color: var(--primary-color);">
+            </div>
+
+            <!-- NIM Mahasiswa -->
+            <div class="form-group">
+                <label>NIM Mahasiswa <small style="color: var(--danger);">*</small></label>
+                <input type="text" v-model="newDO.nim" placeholder="Contoh: 123456789" required @keyup.enter="submitOrder">
+            </div>
+
+            <!-- Nama Mahasiswa -->
+            <div class="form-group">
+                <label>Nama Penerima / Warga <small style="color: var(--danger);">*</small></label>
+                <input type="text" v-model="newDO.nama" placeholder="Contoh: Rina Wulandari" required @keyup.enter="submitOrder">
+            </div>
+
+            <!-- UT Daerah -->
+            <div class="form-group">
+                <label>UT-Daerah Tujuan <small style="color: var(--danger);">*</small></label>
+                <select v-model="newDO.upbjj" required>
+                    <option value="">Pilih UT Daerah</option>
+                    <option v-for="upbjj in upbjjList" :key="upbjj" :value="upbjj">{{ upbjj }}</option>
+                </select>
+            </div>
+
+            <!-- Ekspedisi (DEPENDENT OPTION: Tergantung UT Daerah) -->
+            <div class="form-group">
+                <label>Jasa Ekspedisi <small style="color: var(--danger);">*</small></label>
+                <select v-model="newDO.ekspedisi" :disabled="!newDO.upbjj" required>
+                    <option value="">Pilih Ekspedisi</option>
+                    <option v-for="exp in availableExpeditions" :key="exp" :value="exp">{{ exp }}</option>
+                </select>
+                <small v-if="!newDO.upbjj" style="color: var(--text-light); font-size: 11px;">
+                    * Silakan pilih UT-Daerah terlebih dahulu
+                </small>
+            </div>
+
+            <!-- Paket Bahan Ajar -->
+            <div class="form-group">
+                <label>Paket Bahan Ajar <small style="color: var(--danger);">*</small></label>
+                <select v-model="newDO.paket" required>
+                    <option value="">Pilih Paket Bahan Ajar</option>
+                    <option v-for="p in paket" :key="p.kode" :value="p.kode">
+                        {{ p.kode }} - {{ p.nama }}
+                    </option>
+                </select>
+                
+                <!-- Detail Paket: Muncul setelah memilih paket (menggunakan conditional v-if) -->
+                <div v-if="newDO.paket && newDO.isiPaket.length > 0" class="detail-box">
+                    <h5><i class="fas fa-info-circle"></i> Isi Paket Bahan Ajar:</h5>
+                    <ul>
+                        <li v-for="buku in newDO.isiPaket" :key="buku">
+                            <i class="fas fa-book" style="color: var(--secondary-color);"></i> {{ getBookTitleByCode(buku) }} ({{ buku }})
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Tanggal Kirim -->
+            <div class="form-group">
+                <label>Tanggal Kirim (Hari Ini)</label>
+                <input type="text" :value="formattedCurrentDate" readonly style="background-color: #f1f5f9; font-weight: 500;">
+            </div>
+
+            <!-- Total Harga (Auto-filled from Package) -->
+            <div class="form-group">
+                <label>Total Harga Bahan Ajar</label>
+                <input type="text" :value="computedTotal | rupiah" readonly style="background-color: #f1f5f9; font-weight: 600; color: var(--success);">
+            </div>
+        </div>
+
+        <!-- Tombol Submit -->
+        <div style="text-align: right; margin-top: 20px;">
+            <button type="submit" class="btn btn-primary" style="font-weight: 600; padding: 12px 30px;">
+                <i class="fas fa-paper-plane"></i> Proses Delivery Order
+            </button>
+        </div>
+    </form>
+</div>

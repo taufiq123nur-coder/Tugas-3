@@ -1,0 +1,688 @@
+/* style.css - File CSS Eksternal (Global) untuk Tugas 3
+   Tujuan: Menyimpan aturan desain agar seragam dan memiliki visual yang premium.
+*/
+
+/* 1. Mengimpor Font Poppins dari Google Fonts */
+/* Mengimpor font 'Poppins' untuk tipografi modern dan premium di seluruh halaman. */
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+
+/* 2. Deklarasi Variabel CSS (:root) */
+/* Digunakan untuk menyimpan variabel warna, bayangan (shadow), dan transisi global agar mudah diatur dan konsisten. */
+:root {
+    --primary-color: #0F3460; /* Biru Gelap UT (Warna utama untuk header/sidebar/tombol primer) */
+    --primary-light: #16213E; /* Varian Biru Gelap (Untuk hover atau background sidebar) */
+    --secondary-color: #F9A826; /* Kuning UT (Warna aksen untuk highlight, tombol sekunder, dan badge) */
+    --bg-color: #F4F7F6; /* Warna latar belakang abu-abu sangat terang untuk mengurangi kelelahan mata */
+    --text-color: #333333; /* Warna teks utama (hitam arang agar kontras tinggi) */
+    --text-light: #777777; /* Warna teks sekunder (abu-abu untuk info/subtitle) */
+    --white: #FFFFFF; /* Warna putih murni untuk kartu, modal, dan teks di background gelap */
+    --danger: #E94560; /* Merah untuk status kritis, error, stok kosong, atau tombol hapus */
+    --success: #28a745; /* Hijau untuk status sukses, aman, atau stok cukup */
+    --warning: #f9a826; /* Oranye/Kuning untuk status peringatan atau stok mulai menipis */
+    --shadow: 0 4px 6px rgba(0, 0, 0, 0.1); /* Efek bayangan lembut untuk ilusi kedalaman (elevation) */
+    --transition: all 0.3s ease; /* Transisi halus universal untuk efek hover pada tombol dan link */
+}
+
+/* 3. Reset CSS Global */
+/* Mereset margin dan padding default browser serta mengatur box-sizing agar perhitungan lebar/tinggi elemen konsisten. */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Poppins', sans-serif; /* Menerapkan font Poppins ke seluruh elemen */
+}
+
+/* Mengatur background dasar halaman dan font rendering */
+body {
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    line-height: 1.6;
+}
+
+/* Container pembungkus dengan lebar maksimal untuk menjaga konten tetap di tengah layar */
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px;
+}
+
+/* --- KUMPULAN UTILITAS (UTILITY CLASSES) --- */
+
+/* Kelas dasar untuk tombol, memberikan bentuk padding, border-radius, kursor pointer, dan transisi hover */
+.btn {
+    display: inline-block;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: var(--transition);
+    text-align: center;
+    text-decoration: none;
+}
+
+/* Tombol Utama (Primary Button) dengan warna biru gelap UT */
+.btn-primary {
+    background-color: var(--primary-color);
+    color: var(--white);
+}
+
+/* Efek hover tombol utama: warna sedikit menggelap dan bergeser ke atas 2px (efek melayang) */
+.btn-primary:hover {
+    background-color: var(--primary-light);
+    transform: translateY(-2px);
+}
+
+/* Tombol Sekunder (Secondary Button) dengan warna kuning UT */
+.btn-secondary {
+    background-color: var(--secondary-color);
+    color: var(--white);
+}
+
+/* Efek hover tombol sekunder: warna bergeser menjadi kuning gelap dan melayang */
+.btn-secondary:hover {
+    background-color: #e0961a;
+    transform: translateY(-2px);
+}
+
+/* Tombol Aksi Bahaya/Hapus (Danger Button) dengan warna merah */
+.btn-danger {
+    background-color: var(--danger);
+    color: var(--white);
+}
+
+/* Efek hover tombol bahaya: warna menjadi merah gelap dan melayang */
+.btn-danger:hover {
+    background-color: #c93b52;
+    transform: translateY(-2px);
+}
+
+/* Tombol dengan ukuran lebih kecil untuk aksi di dalam tabel atau baris sempit */
+.btn-sm {
+    padding: 5px 10px;
+    font-size: 12px;
+}
+
+/* --- DESAIN MODAL / BOX POPUP --- */
+
+/* Latar belakang transparan gelap (overlay) untuk menutupi layar saat modal muncul, dilengkapi efek blur */
+.stok-modal {
+    display: none; /* Disembunyikan secara default */
+    position: fixed;
+    z-index: 1000; /* Memastikan modal berada di lapisan paling atas */
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0,0,0,0.5); /* Hitam transparan */
+    backdrop-filter: blur(5px); /* Efek kaca buram di latar belakang */
+    justify-content: center;
+    align-items: center;
+}
+
+/* Menampilkan modal menggunakan flexbox saat kelas 'show' ditambahkan via JavaScript */
+.stok-modal.show {
+    display: flex;
+}
+
+/* Kotak putih utama modal yang berisi form/konten */
+.stok-content {
+    background-color: var(--white);
+    padding: 30px;
+    border-radius: 10px;
+    width: 90%;
+    max-width: 500px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2); /* Bayangan lebih dramatis agar terlihat pop-up */
+    position: relative;
+    animation: slideDown 0.3s ease; /* Memicu animasi saat modal muncul */
+}
+
+/* Animasi transisi masuk modal dari atas meluncur ke bawah dan memudar (fade-in) */
+@keyframes slideDown {
+    from { transform: translateY(-50px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+/* Tombol silang (close) di sudut kanan atas modal */
+.close {
+    position: absolute;
+    top: 15px;
+    right: 20px;
+    font-size: 24px;
+    cursor: pointer;
+    color: var(--text-light);
+}
+
+/* Mengubah warna tombol silang menjadi merah saat diarahkan kursor */
+.close:hover {
+    color: var(--danger);
+}
+
+/* --- DESAIN FORMULIR --- */
+
+/* Wrapper untuk pasangan label dan input agar memiliki jarak antar elemen formulir */
+.form-group {
+    margin-bottom: 20px;
+}
+
+/* Gaya label di atas input formulir */
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 500;
+}
+
+/* Desain kolom input, dropdown select, dan textarea agar seragam dan responsif */
+.form-group input, .form-group select, .form-group textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    transition: var(--transition);
+    font-size: 14px;
+}
+
+/* Efek ketika elemen input sedang aktif/diklik (focus): border berubah warna dan muncul bayangan halus */
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 2px rgba(15, 52, 96, 0.2);
+}
+
+/* --- LAYOUT APLIKASI UTAMA (DASHBOARD) --- */
+
+/* Container utama dashboard menggunakan flexbox untuk tata letak kolom (sidebar + main content) */
+.app-container {
+    display: flex;
+    min-height: 100vh;
+}
+
+/* Navigasi Samping (Sidebar) di sebelah kiri layar */
+.sidebar {
+    width: 280px;
+    background-color: var(--primary-light);
+    color: var(--white);
+    padding: 20px 0;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+    position: sticky; /* Tetap berada di posisinya saat halaman di-scroll */
+    top: 0;
+    height: 100vh;
+}
+
+/* Bagian header/logo aplikasi di dalam sidebar */
+.sidebar-header {
+    padding: 0 20px 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+/* Judul aplikasi di dalam sidebar */
+.sidebar-header h2 {
+    color: var(--secondary-color);
+    font-size: 24px;
+}
+
+/* List navigasi menu sidebar */
+.sidebar-menu {
+    list-style: none;
+}
+
+/* Item menu navigasi */
+.sidebar-menu li {
+    margin-bottom: 5px;
+}
+
+/* Link navigasi menu sidebar */
+.sidebar-menu a {
+    color: #cbd5e1;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    padding: 12px 25px;
+    transition: var(--transition);
+    border-left: 4px solid transparent; /* Border kiri transparan yang akan aktif saat menu diklik/dihover */
+    cursor: pointer;
+}
+
+/* Efek ketika menu sidebar disorot (hover) atau sedang aktif (active) */
+.sidebar-menu a:hover, .sidebar-menu a.active {
+    background-color: rgba(255,255,255,0.05);
+    color: var(--white);
+    border-left-color: var(--secondary-color); /* Memunculkan border kiri berwarna kuning UT */
+}
+
+/* Ikon pendukung menu navigasi (Font Awesome) */
+.sidebar-menu i {
+    margin-right: 15px;
+    font-size: 18px;
+}
+
+/* Konten utama aplikasi di sebelah kanan sidebar */
+.main-content {
+    flex: 1;
+    padding: 30px;
+    background-color: var(--bg-color);
+    overflow-y: auto; /* Scrollbar vertikal mandiri untuk area konten */
+}
+
+/* Bar navigasi/informasi di bagian atas area konten utama */
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+    background: var(--white);
+    padding: 15px 25px;
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+}
+
+/* Informasi pengguna aktif di bagian topbar */
+.user-info {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+/* Kartu putih (card) pembungkus konten atau grafik dashboard */
+.card {
+    background: var(--white);
+    border-radius: 10px;
+    padding: 25px;
+    box-shadow: var(--shadow);
+    margin-bottom: 30px;
+}
+
+/* --- DESAIN TABEL & GRID DATA --- */
+
+/* Wrapper responsif agar tabel lebar dapat digeser secara horizontal pada layar smartphone */
+.table-responsive {
+    overflow-x: auto;
+}
+
+/* Desain dasar tabel data */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+}
+
+/* Header kolom tabel (table header) */
+th {
+    background-color: #f8fafc;
+    color: var(--primary-color);
+    text-align: left;
+    padding: 15px;
+    border-bottom: 2px solid #edf2f7;
+    font-weight: 600;
+}
+
+/* Sel data tabel (table data) */
+td {
+    padding: 15px;
+    border-bottom: 1px solid #edf2f7;
+    vertical-align: middle;
+}
+
+/* Efek hover baris tabel agar baris yang sedang dilihat lebih menonjol */
+tr:hover {
+    background-color: #f1f5f9;
+}
+
+/* Badge Status: Label bulat kecil untuk menampilkan status stok */
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+/* Badge status sukses (hijau lembut) - misalnya untuk stok aman */
+.badge-success { background: rgba(40, 167, 69, 0.1); color: #28a745; }
+
+/* Badge status peringatan (kuning lembut) - misalnya untuk stok menipis */
+.badge-warning { background: rgba(249, 168, 38, 0.1); color: #f9a826; }
+
+/* Badge status bahaya (merah lembut) - misalnya untuk stok habis */
+.badge-danger { background: rgba(233, 69, 96, 0.1); color: #e94560; }
+
+/* Filter & Search Bar: Baris kontrol penyaringan data di atas tabel */
+.filter-bar {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 25px;
+    flex-wrap: wrap;
+    align-items: flex-end;
+}
+
+/* Elemen input filter individual */
+.filter-item {
+    flex: 1;
+    min-width: 180px;
+}
+
+/* Label kecil untuk input filter */
+.filter-item label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 5px;
+    color: var(--text-light);
+}
+
+/* Input text dan select box filter */
+.filter-item input, .filter-item select {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    font-size: 13px;
+    outline: none;
+    transition: var(--transition);
+}
+
+/* Fokus border input filter */
+.filter-item input:focus, .filter-item select:focus {
+    border-color: var(--primary-color);
+}
+
+/* Pembungkus Checkbox filter dengan pelurusan vertikal sebaris */
+.filter-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 180px;
+    padding-bottom: 10px;
+}
+
+/* Checkbox filter custom */
+.filter-checkbox input {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+}
+
+/* Label checkbox filter */
+.filter-checkbox label {
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+/* --- TOOLTIP STYLE (Teks Bantuan Melayang) --- */
+
+/* Wadah pembungkus tooltip yang memicu tooltip saat disorot */
+.tooltip-container {
+    position: relative;
+    cursor: help;
+}
+
+/* Kotak teks tooltip melayang (disembunyikan secara default dengan opacity 0) */
+.tooltip-text {
+    visibility: hidden;
+    width: 220px;
+    background-color: var(--primary-light);
+    color: #fff;
+    text-align: center;
+    border-radius: 6px;
+    padding: 8px 12px;
+    position: absolute;
+    z-index: 100;
+    bottom: 125%; /* Posisinya berada di atas elemen pemicu */
+    left: 50%;
+    transform: translateX(-50%);
+    opacity: 0;
+    transition: opacity 0.3s, transform 0.3s;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    font-size: 12px;
+    pointer-events: none; /* Mencegah tooltip menangkap event kursor */
+}
+
+/* Segitiga panah kecil di bawah kotak tooltip */
+.tooltip-text::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    margin-left: -5px;
+    border-width: 5px;
+    border-style: solid;
+    border-color: var(--primary-light) transparent transparent transparent;
+}
+
+/* Menampilkan tooltip saat wadah disorot (hover) dengan efek memudar dan naik sedikit */
+.tooltip-container:hover .tooltip-text {
+    visibility: visible;
+    opacity: 1;
+    transform: translateX(-50%) translateY(-2px);
+}
+
+/* --- TOAST / NOTIFIKASI MELAYANG --- */
+
+/* Kotak notifikasi (default menyembul dari sisi kanan luar layar) */
+.toast {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: var(--danger); /* Default warna bahaya/error */
+    color: white;
+    padding: 15px 25px;
+    border-radius: 5px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    transform: translateX(150%); /* Tersembunyi di kanan luar layar */
+    transition: transform 0.3s cubic-bezier(0.68, -0.55, 0.27, 1.55); /* Transisi efek pegas bouncy */
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Menampilkan toast dengan menggeser posisinya masuk ke dalam layar */
+.toast.show {
+    transform: translateX(0);
+}
+
+/* Varian warna toast sukses (hijau) */
+.toast.success {
+    background: var(--success);
+}
+
+/* --- DETAIL TIMELINE UNTUK TRACKING AKTIVITAS --- */
+
+/* Garis vertikal utama alur waktu (timeline) */
+.timeline {
+    margin-top: 20px;
+    position: relative;
+    padding-left: 20px;
+    border-left: 2px solid #edf2f7;
+}
+
+/* Baris item peristiwa/aktivitas di dalam timeline */
+.timeline-item {
+    margin-bottom: 20px;
+    position: relative;
+}
+
+/* Titik lingkaran indikator alur waktu di sebelah kiri */
+.timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -27px;
+    top: 5px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background-color: var(--secondary-color);
+    border: 2px solid var(--white);
+}
+
+/* Penanda khusus lingkaran untuk aktivitas terbaru (dilengkapi efek berpendar hijau) */
+.timeline-item.latest::before {
+    background-color: var(--success);
+    box-shadow: 0 0 0 4px rgba(40, 167, 69, 0.2);
+}
+
+/* Teks penunjuk waktu (timestamp) pada timeline */
+.timeline-time {
+    font-size: 11px;
+    color: var(--text-light);
+    font-weight: 500;
+}
+
+/* Teks deskripsi deskriptif dari peristiwa timeline */
+.timeline-text {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-color);
+}
+
+/* --- DETAIL BOX YANG MENYALA / HILIGHT INFO --- */
+
+/* Kotak info tambahan dengan gaya border putus-putus abu-abu */
+.detail-box {
+    background-color: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    padding: 15px;
+    border-radius: 6px;
+    margin-top: 10px;
+}
+
+/* Judul bagian di dalam detail box */
+.detail-box h5 {
+    margin-bottom: 8px;
+    font-size: 13px;
+    color: var(--primary-color);
+}
+
+/* Daftar list informasi di dalam detail box */
+.detail-box ul {
+    list-style-type: none;
+    padding-left: 0;
+}
+
+/* Item baris info list */
+.detail-box li {
+    font-size: 12px;
+    color: var(--text-color);
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+/* --- LAYOUT & STYLING HALAMAN LOGIN (LOGIN PAGE) --- */
+
+/* Mengatur latar belakang halaman login dengan gradien warna biru UT penuh layar */
+.login-body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    background: linear-gradient(135deg, var(--primary-light), var(--primary-color));
+}
+
+/* Kotak container form login di tengah layar, dilengkapi efek kaca (glassmorphism) semi-transparan */
+.login-container {
+    background: rgba(255, 255, 255, 0.95);
+    padding: 40px;
+    border-radius: 15px;
+    box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
+    width: 100%;
+    max-width: 420px;
+    text-align: center;
+    backdrop-filter: blur(10px); /* Efek buram pada latar belakang kaca */
+}
+
+/* Area logo/judul bagian atas form login */
+.logo-area {
+    margin-bottom: 30px;
+}
+
+/* Desain nama aplikasi/logo di form login */
+.logo-area h1 {
+    color: var(--primary-color);
+    font-size: 32px;
+    margin-bottom: 5px;
+}
+
+/* Deskripsi sub-judul logo login */
+.logo-area p {
+    color: var(--text-light);
+    font-size: 14px;
+}
+
+/* Grup input khusus halaman login (dengan posisi relatif untuk memuat ikon di dalam kolom input) */
+.form-group-login {
+    text-align: left;
+    position: relative;
+    margin-bottom: 20px;
+}
+
+/* Label kolom login */
+.form-group-login label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 500;
+}
+
+/* Penempatan ikon input login di dalam kolom input sebelah kiri */
+.form-group-login i {
+    position: absolute;
+    top: 43px;
+    left: 15px;
+    color: var(--text-light);
+}
+
+/* Kolom input login (diberi padding-left ekstra agar teks ketikan tidak menimpa ikon) */
+.form-group-login input {
+    width: 100%;
+    padding: 12px 12px 12px 40px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    font-size: 14px;
+    transition: var(--transition);
+}
+
+/* Fokus input login */
+.form-group-login input:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 2px rgba(15, 52, 96, 0.2);
+}
+
+/* Tombol login lebar penuh (full-width button) */
+.btn-login {
+    width: 100%;
+    padding: 12px;
+    font-size: 16px;
+    margin-top: 15px;
+}
+
+/* Link navigasi tambahan di bawah formulir login (seperti Kembali ke Dashboard / Lupa Password) */
+.login-links {
+    margin-top: 25px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+}
+
+/* Desain teks link halaman login */
+.login-links a {
+    color: var(--primary-color);
+    text-decoration: none;
+    cursor: pointer;
+    font-weight: 500;
+    transition: var(--transition);
+}
+
+/* Efek hover pada link halaman login */
+.login-links a:hover {
+    color: var(--secondary-color);
+}

@@ -1,0 +1,147 @@
+<div>
+    <!-- Bar Pencarian DO / NIM -->
+    <div class="card" style="margin-bottom: 20px;">
+        <h3 style="color: var(--primary-color); margin-bottom: 15px; display: flex; align-items: center; gap: 10px;">
+            <i class="fas fa-truck" style="color: var(--secondary-color);"></i> Lacak Pengiriman Bahan Ajar
+        </h3>
+        <p style="font-size: 14px; color: var(--text-light); margin-bottom: 15px;">
+            Masukkan Nomor DO (misal: <code>DO2025-0001</code>) atau NIM Mahasiswa untuk melacak proses distribusi.
+        </p>
+        
+        <div style="display: flex; gap: 10px;">
+            <div style="flex: 1; position: relative;">
+                <input type="text" 
+                       v-model="searchInput" 
+                       placeholder="Cari Nomor DO atau NIM... (Tekan Enter untuk Lacak, Esc untuk Reset)" 
+                       style="width: 100%; padding: 12px 40px 12px 15px; border: 1px solid #ddd; border-radius: 5px; font-size: 14px;"
+                       @keyup.enter="handleSearch"
+                       @keyup.esc="handleReset">
+                <i class="fas fa-search" style="position: absolute; right: 15px; top: 15px; color: var(--text-light);"></i>
+            </div>
+            <button class="btn btn-primary" @click="handleSearch" style="padding: 12px 25px;">
+                <i class="fas fa-search"></i> Lacak
+            </button>
+            <button class="btn btn-secondary" @click="handleReset" style="padding: 12px 25px;">
+                <i class="fas fa-undo"></i> Reset
+            </button>
+        </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;">
+        <!-- Daftar Delivery Order (Kiri) -->
+        <div class="card" style="margin-bottom: 0;">
+            <h4 style="color: var(--primary-color); margin-bottom: 15px; border-bottom: 1px solid #edf2f7; padding-bottom: 8px;">
+                Daftar Delivery Order
+            </h4>
+            
+            <div style="max-height: 50vh; overflow-y: auto; padding-right: 5px;">
+                <div v-for="item in displayedDOs" 
+                     :key="item.nomorDO" 
+                     @click="selectDO(item)"
+                     :style="{
+                        padding: '15px',
+                        borderRadius: '6px',
+                        border: selectedDO && selectedDO.nomorDO === item.nomorDO ? '2px solid var(--primary-color)' : '1px solid #e2e8f0',
+                        backgroundColor: selectedDO && selectedDO.nomorDO === item.nomorDO ? '#f0f4f8' : 'white',
+                        marginBottom: '10px',
+                        cursor: 'pointer',
+                        transition: 'var(--transition)'
+                     }"
+                     class="do-list-item">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+                        <span style="font-weight: 700; color: var(--primary-color);">{{ item.nomorDO }}</span>
+                        <span :class="['badge', getStatusBadgeClass(item.status)]" style="font-size: 10px;">{{ item.status }}</span>
+                    </div>
+                    <div style="font-size: 13px; font-weight: 500; color: var(--text-color);">
+                        {{ item.nama }} (NIM: {{ item.nim }})
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-light); margin-top: 5px;">
+                        <span><i class="fas fa-truck-moving"></i> {{ item.ekspedisi }}</span>
+                        <span><i class="fas fa-calendar-alt"></i> {{ item.tanggalKirim | indonesiaDate }}</span>
+                    </div>
+                </div>
+
+                <div v-if="displayedDOs.length === 0" style="text-align: center; padding: 30px; color: var(--text-light);">
+                    <i class="fas fa-search" style="font-size: 24px; color: #cbd5e1; margin-bottom: 8px; display: block;"></i>
+                    Tidak ada DO yang ditemukan.
+                </div>
+            </div>
+        </div>
+
+        <!-- Detail Progress & Timeline (Kanan) -->
+        <div class="card" style="margin-bottom: 0;">
+            <h4 style="color: var(--primary-color); margin-bottom: 15px; border-bottom: 1px solid #edf2f7; padding-bottom: 8px;">
+                Detail Pelacakan DO
+            </h4>
+
+            <div v-if="selectedDO">
+                <!-- Detail Info -->
+                <div style="background-color: #f8fafc; padding: 15px; border-radius: 8px; border: 1px solid #edf2f7; margin-bottom: 20px; font-size: 13px;">
+                    <div style="display: grid; grid-template-columns: 100px 1fr; gap: 8px; margin-bottom: 4px;">
+                        <span style="color: var(--text-light); font-weight: 500;">No. DO</span>
+                        <strong style="color: var(--primary-color);">: {{ selectedDO.nomorDO }}</strong>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 100px 1fr; gap: 8px; margin-bottom: 4px;">
+                        <span style="color: var(--text-light); font-weight: 500;">Penerima</span>
+                        <strong>: {{ selectedDO.nama }} ({{ selectedDO.nim }})</strong>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 100px 1fr; gap: 8px; margin-bottom: 4px;">
+                        <span style="color: var(--text-light); font-weight: 500;">Ekspedisi</span>
+                        <strong>: {{ selectedDO.ekspedisi }}</strong>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 100px 1fr; gap: 8px; margin-bottom: 4px;">
+                        <span style="color: var(--text-light); font-weight: 500;">Paket</span>
+                        <strong>: {{ getPackageName(selectedDO.paket) }} ({{ selectedDO.paket }})</strong>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 100px 1fr; gap: 8px; margin-bottom: 4px;">
+                        <span style="color: var(--text-light); font-weight: 500;">Tgl Kirim</span>
+                        <strong>: {{ selectedDO.tanggalKirim | indonesiaDate }}</strong>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 100px 1fr; gap: 8px;">
+                        <span style="color: var(--text-light); font-weight: 500;">Total Harga</span>
+                        <strong style="color: var(--success);">: {{ selectedDO.total | rupiah }}</strong>
+                    </div>
+                </div>
+
+                <!-- Form Tambah Status Perjalanan -->
+                <div style="background-color: #fff9e6; border: 1px solid #ffeeba; padding: 15px; border-radius: 8px; margin-bottom: 25px;">
+                    <h5 style="color: #856404; font-size: 13px; font-weight: 600; margin-bottom: 8px;">
+                        <i class="fas fa-plus-circle"></i> Perbarui Progress Pengiriman (Admin/Petugas)
+                    </h5>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="text" 
+                               v-model="newLogDescription" 
+                               placeholder="Masukkan keterangan lokasi/status..." 
+                               style="flex: 1; padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px; font-size: 12px;"
+                               @keyup.enter="addProgressLog">
+                        <button class="btn btn-secondary btn-sm" @click="addProgressLog" style="font-size: 12px; font-weight: 600; padding: 8px 15px;">
+                            <i class="fas fa-plus"></i> Tambah
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Timeline Perjalanan -->
+                <h5 style="color: var(--primary-color); font-weight: 600; margin-bottom: 10px;">
+                    <i class="fas fa-route"></i> Riwayat Perjalanan:
+                </h5>
+                
+                <div class="timeline" v-if="selectedDO.perjalanan && selectedDO.perjalanan.length > 0">
+                    <div v-for="(log, idx) in selectedDO.perjalanan" 
+                         :key="idx" 
+                         :class="['timeline-item', { latest: idx === selectedDO.perjalanan.length - 1 }]">
+                        <div class="timeline-time">{{ log.waktu }}</div>
+                        <div class="timeline-text">{{ log.keterangan }}</div>
+                    </div>
+                </div>
+                <div v-else style="font-size: 13px; color: var(--text-light); font-style: italic;">
+                    Belum ada riwayat perjalanan logistik.
+                </div>
+            </div>
+            
+            <div v-else style="text-align: center; color: var(--text-light); padding: 40px;">
+                <i class="fas fa-map-marker-alt" style="font-size: 32px; color: #cbd5e1; margin-bottom: 10px; display: block;"></i>
+                Pilih atau cari Delivery Order untuk melihat perkembangan status pengirimannya.
+            </div>
+        </div>
+    </div>
+</div>

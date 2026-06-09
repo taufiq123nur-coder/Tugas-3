@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SITTA UT - Sistem Informasi Tiras & Transaksi Bahan Ajar</title>
+    <!-- Favicon UT -->
+    <link rel="icon" type="image/png" href="assets/img/logo-ut.png">
+    <!-- Gaya CSS Global Premium -->
+    <link rel="stylesheet" href="assets/css/style.css">
+    <!-- FontAwesome Icon Pack -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- MEMUAT VUE.JS (FRAMEWORK UTAMA VUE 2) -->
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.7.14/dist/vue.js"></script>
+    <style>
+        /* Styling tambahan untuk sidebar sub-dropdown di SPA */
+        .dropdown-content {
+            display: none;
+            flex-direction: column;
+            background-color: rgba(0, 0, 0, 0.15);
+            padding-left: 20px;
+            transition: var(--transition);
+        }
+        .dropdown.active .dropdown-content {
+            display: flex;
+        }
+        .dropdown-content a {
+            padding: 8px 15px 8px 30px !important;
+            font-size: 13px;
+            border-left: none !important;
+        }
+        .dropdown-content a::before {
+            content: '•';
+            margin-right: 10px;
+            color: var(--secondary-color);
+        }
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background: var(--white);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            border-left: 5px solid var(--secondary-color);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 15px rgba(0,0,0,0.15);
+        }
+        .stat-icon {
+            width: 55px;
+            height: 55px;
+            background: rgba(249, 168, 38, 0.1);
+            color: var(--secondary-color);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 22px;
+        }
+        .stat-card:nth-child(2) { border-left-color: var(--primary-color); }
+        .stat-card:nth-child(2) .stat-icon { background: rgba(15, 52, 96, 0.1); color: var(--primary-color); }
+        
+        .stat-card:nth-child(3) { border-left-color: var(--success); }
+        .stat-card:nth-child(3) .stat-icon { background: rgba(40, 167, 69, 0.1); color: var(--success); }
+        
+        .stat-card:nth-child(4) { border-left-color: var(--danger); }
+        .stat-card:nth-child(4) .stat-icon { background: rgba(233, 69, 96, 0.1); color: var(--danger); }
+
+        .stat-info h4 {
+            font-size: 13px;
+            color: var(--text-light);
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+        .stat-info h2 {
+            color: var(--primary-color);
+            font-size: 24px;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- Toast Pop-up Notification -->
+        <div class="toast" :class="{ show: toast.show, success: toast.isSuccess }">
+            <i class="fas" :class="toast.isSuccess ? 'fa-check-circle' : 'fa-exclamation-triangle'"></i>
+            <span>{{ toast.message }}</span>
+        </div>
+
+        <!-- ==========================================
+             1. HALAMAN LOGIN (SAMA SEPERTI TUGAS 2)
+             ========================================== -->
+        <div v-if="!isLoggedIn" class="login-body">
+            <div class="login-container">
+                <div class="logo-area">
+                    <img src="assets/img/logo-ut.png" alt="Logo UT" style="width: 85px; margin-bottom: 15px; filter: drop-shadow(0 2px 5px rgba(0,0,0,0.15));">
+                    <h1 style="color: var(--primary-color); font-weight: 700; letter-spacing: 1px;">SITTA</h1>
+                    <p style="font-size: 13px; color: var(--text-light);">Sistem Informasi Tiras & Transaksi Bahan Ajar</p>
+                </div>
+                
+                <!-- Form Login -->
+                <form @submit.prevent="handleLogin">
+                    <div class="form-group-login">
+                        <label>Alamat Email Resmi</label>
+                        <i class="fas fa-envelope"></i>
+                        <input type="email" v-model="login.email" placeholder="Contoh: rina@ut.ac.id" required>
+                    </div>
+                    <div class="form-group-login">
+                        <label>Password</label>
+                        <i class="fas fa-lock"></i>
+                        <input type="password" v-model="login.password" placeholder="Masukkan password Anda" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-login" style="font-weight: 600;">
+                        Masuk Sistem <i class="fas fa-sign-in-alt"></i>
+                    </button>
+                </form>
+
+                <div class="login-links">
+                    <a @click="openModal('forgot')">Lupa Sandi?</a>
+                    <a @click="openModal('register')">Buat Akun Baru</a>
+                </div>
+            </div>
+
+            <!-- Modal Lupa Password -->
+            <div class="stok-modal" :class="{ show: modal === 'forgot' }">
+                <div class="stok-content">
+                    <span class="close" @click="closeModal">&times;</span>
+                    <h3 style="margin-bottom: 15px; color: var(--primary-color);">Lupa Password</h3>
+                    <p style="font-size: 13px; margin-bottom: 20px; color: var(--text-light);">
+                        Masukkan email terdaftar untuk menerima petunjuk pemulihan sandi.
+                    </p>
+                    <div class="form-group" style="text-align: left;">
+                        <label>Email Terdaftar</label>
+                        <input type="email" v-model="forgotEmail" placeholder="Contoh: rina@ut.ac.id">
+                    </div>
+                    <button class="btn btn-primary" style="width: 100%; font-weight: 600;" @click="submitForgot">Kirim Tautan Reset</button>
+                </div>
+            </div>
+
+            <!-- Modal Daftar Akun -->
+            <div class="stok-modal" :class="{ show: modal === 'register' }">
+                <div class="stok-content">
+                    <span class="close" @click="closeModal">&times;</span>
+                    <h3 style="margin-bottom: 15px; color: var(--primary-color);">Daftar Akun SITTA</h3>
+                    <div style="text-align: left;">
+                        <div class="form-group">
+                            <label>Nama Lengkap</label>
+                            <input type="text" v-model="register.name" placeholder="Masukkan nama lengkap">
+                        </div>
+                        <div class="form-group">
+                            <label>Email UT (@ut.ac.id)</label>
+                            <input type="email" v-model="register.email" placeholder="Contoh: agus@ut.ac.id">
+                        </div>
+                        <div class="form-group">
+                            <label>Password Baru</label>
+                            <input type="password" v-model="register.password" placeholder="Minimal 6 karakter">
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" style="width: 100%; font-weight: 600;" @click="submitRegister">Daftar Sekarang</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==========================================
+             2. PANEL UTAMA SPA (SETELAH BERHASIL LOGIN)
+             ========================================== -->
+        <div v-else class="app-container">
+            <!-- Sidebar Navigasi -->
+            <aside class="sidebar">
+                <div class="sidebar-header">
+                    <h2 style="display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 700; letter-spacing: 0.5px;">
+                        <img src="assets/img/logo-ut.png" alt="Logo UT" style="width: 40px; filter: drop-shadow(0 1px 3px rgba(0,0,0,0.2));">
+                        SITTA UT
+                    </h2>
+                    <p style="font-size: 11px; color: #cbd5e1; margin-top: 5px;">Tiras & Distribusi Bahan Ajar</p>
+                </div>
+
+                <ul class="sidebar-menu">
+                    <!-- Tab Dashboard -->
+                    <li>
+                        <a @click="switchTab('dashboard')" :class="{ active: currentTab === 'dashboard' }">
+                            <i class="fas fa-home"></i> Dashboard
+                        </a>
+                    </li>
+                    <!-- Tab Informasi Bahan Ajar -->
+                    <li>
+                        <a @click="switchTab('stok')" :class="{ active: currentTab === 'stok' }">
+                            <i class="fas fa-boxes"></i> Informasi Bahan Ajar
+                        </a>
+                    </li>
+                    <!-- Tab Tracking Pengiriman -->
+                    <li>
+                        <a @click="switchTab('tracking')" :class="{ active: currentTab === 'tracking' }">
+                            <i class="fas fa-truck"></i> Tracking Pengiriman
+                        </a>
+                    </li>
+                    <!-- Tab Buat Pemesanan DO -->
+                    <li>
+                        <a @click="switchTab('order')" :class="{ active: currentTab === 'order' }">
+                            <i class="fas fa-cart-plus"></i> Buat Delivery Order
+                        </a>
+                    </li>
+
+                    <!-- Dropdown Laporan (Menu Tambahan) -->
+                    <li class="dropdown" :class="{ active: isLaporanOpen }">
+                        <a href="#" @click.prevent="isLaporanOpen = !isLaporanOpen">
+                            <i class="fas fa-chart-line"></i> Laporan Cepat
+                            <i class="fas" :class="isLaporanOpen ? 'fa-chevron-up' : 'fa-chevron-down'" style="margin-left: auto; margin-right: 0; font-size: 11px;"></i>
+                        </a>
+                        <div class="dropdown-content">
+                            <a @click="switchTab('tracking')">Monitoring Progress DO</a>
+                            <a @click="switchTab('stok')">Rekap Bahan Ajar</a>
+                        </div>
+                    </li>
+
+                    <!-- Tab Histori Transaksi -->
+                    <li>
+                        <a @click="switchTab('histori')" :class="{ active: currentTab === 'histori' }">
+                            <i class="fas fa-history"></i> Histori Transaksi
+                        </a>
+                    </li>
+
+                    <!-- Tombol Keluar Sistem -->
+                    <li style="margin-top: auto; padding-top: 30px;">
+                        <a @click="logout" style="color: #ff6b6b; border-left-color: transparent;">
+                            <i class="fas fa-sign-out-alt" style="color: #ff6b6b;"></i> Keluar Sistem
+                        </a>
+                    </li>
+                </ul>
+            </aside>
+
+            <!-- Konten Utama Halaman -->
+            <main class="main-content">
+                <!-- Topbar Sapaan & Profil -->
+                <div class="topbar">
+                    <div class="greeting">
+                        <h3 style="color: var(--primary-color); font-weight: 600;">{{ greetingText }}, {{ userFirstName }}!</h3>
+                        <p style="font-size: 13px; color: var(--text-light); font-weight: 500;">
+                            <i class="fas fa-calendar-alt" style="color: var(--secondary-color);"></i> {{ currentDate }}
+                        </p>
+                    </div>
+
+                    <div class="user-info">
+                        <div style="text-align: right;">
+                            <strong style="color: var(--primary-color);">{{ user.nama }}</strong>
+                            <div style="font-size: 11px; color: var(--text-light); font-weight: 600; text-transform: uppercase;">
+                                {{ user.role }} • {{ user.lokasi }}
+                            </div>
+                        </div>
+                        <img :src="userAvatar" alt="Foto Profil" style="width: 45px; height: 45px; border-radius: 50%; border: 2px solid var(--primary-color); box-shadow: var(--shadow);">
+                    </div>
+                </div>
+
+                <!-- ==========================================
+                     TAB 1: DASHBOARD OVERVIEW
+                     ========================================== -->
+                <div v-if="currentTab === 'dashboard'">
+                    <div class="stat-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon"><i class="fas fa-shipping-cart"></i></div>
+                            <div class="stat-info">
+                                <h4>Total Pesanan (DO)</h4>
+                                <h2>{{ totalOrders }}</h2>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon"><i class="fas fa-cubes"></i></div>
+                            <div class="stat-info">
+                                <h4>Stok Buku Tersedia</h4>
+                                <h2>{{ totalStok }}</h2>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon"><i class="fas fa-truck-loading"></i></div>
+                            <div class="stat-info">
+                                <h4>Sedang Didistribusi</h4>
+                                <h2>{{ shippingOrders }}</h2>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+                            <div class="stat-info">
+                                <h4>Pesanan Tiba</h4>
+                                <h2>{{ completedOrders }}</h2>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card" style="line-height: 1.8;">
+                        <h3 style="color: var(--primary-color); margin-bottom: 15px; border-bottom: 2px solid #edf2f7; padding-bottom: 10px;">
+                            Selamat Datang di Portal SITTA UT
+                        </h3>
+                        <p style="margin-bottom: 15px;">
+                            SITTA (Sistem Informasi Tiras & Transaksi Bahan Ajar) adalah aplikasi internal Universitas Terbuka yang dirancang untuk mengorganisasi dan mengontrol alokasi buku kurikulum serta melacak proses pengiriman (Delivery Order) ke Unit Program Belajar Jarak Jauh (UPBJJ-UT) daerah.
+                        </p>
+                        <p style="font-weight: 500; color: var(--primary-color);">
+                            Gunakan menu sebelah kiri untuk mulai melakukan operasional:
+                        </p>
+                        <ul style="padding-left: 20px; margin-top: 10px; margin-bottom: 20px;">
+                            <li><strong>Informasi Bahan Ajar</strong>: Mengelola katalog buku, rak buku, stok, edit stok, dan re-order otomatis.</li>
+                            <li><strong>Buat Delivery Order</strong>: Merekam pengiriman paket bahan ajar baru ke mahasiswa.</li>
+                            <li><strong>Tracking Pengiriman</strong>: Melacak log perjalanan kurir dan memperbarui progress status paket.</li>
+                            <li><strong>Histori Transaksi</strong>: Memantau rekaman aktivitas logistik di sistem.</li>
+                        </ul>
+                        <div style="background-color: #e2e8f0; border-left: 4px solid var(--primary-color); padding: 12px 20px; border-radius: 4px; font-size: 13px; color: var(--primary-color); font-weight: 500;">
+                            <i class="fas fa-info-circle"></i> Sistem terintegrasi penuh secara reaktif menggunakan konsep Vue.js Component dan Local Storage.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==========================================
+                     TAB 2: INFORMASI STOK (STOCK TABLE COMPONENT)
+                     ========================================== -->
+                <div v-else-if="currentTab === 'stok'">
+                    <ba-stock-table 
+                        :stok="stok" 
+                        :upbjj-list="upbjjList" 
+                        :kategori-list="kategoriList"
+                        @add-stok="onAddStok" 
+                        @update-stok="onUpdateStok" 
+                        @delete-stok="onDeleteStok"
+                        @show-toast="showToast">
+                    </ba-stock-table>
+                </div>
+
+                <!-- ==========================================
+                     TAB 3: TRACKING SHIPMENT (TRACKING COMPONENT)
+                     ========================================== -->
+                <div v-else-if="currentTab === 'tracking'">
+                    <do-tracking 
+                        :tracking="tracking" 
+                        :paket="paket"
+                        @update-tracking="onUpdateTracking"
+                        @show-toast="showToast">
+                    </do-tracking>
+                </div>
+
+                <!-- ==========================================
+                     TAB 4: BUAT DO BARU (ORDER FORM COMPONENT)
+                     ========================================== -->
+                <div v-else-if="currentTab === 'order'">
+                    <order-form 
+                        :paket="paket" 
+                        :upbjj-list="upbjjList" 
+                        :stok="stok"
+                        :next-do-number="nextDoNumber"
+                        @create-order="onCreateOrder"
+                        @show-toast="showToast">
+                    </order-form>
+                </div>
+
+                <!-- ==========================================
+                     TAB 5: RIWAYAT / HISTORI LOGS
+                     ========================================== -->
+                <div v-else-if="currentTab === 'histori'">
+                    <div class="card">
+                        <h3 style="color: var(--primary-color); margin-bottom: 20px; border-bottom: 1px solid #edf2f7; padding-bottom: 10px; display: flex; align-items: center; gap: 10px;">
+                            <i class="fas fa-history" style="color: var(--secondary-color);"></i> Log Histori Transaksi Sistem
+                        </h3>
+                        <p style="font-size: 14px; color: var(--text-light); margin-bottom: 20px;">
+                            Berikut adalah daftar catatan aktivitas operasional (stok dan pengiriman) yang terekam pada sistem SITTA.
+                        </p>
+
+                        <div class="table-responsive">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>ID Log</th>
+                                        <th>Tanggal / Waktu</th>
+                                        <th>Jenis Aktivitas</th>
+                                        <th>Buku / Detail Paket</th>
+                                        <th style="text-align: center;">Kuantitas</th>
+                                        <th>Penerima</th>
+                                        <th>Status Transaksi</th>
+                                        <th>Operator/Admin</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-for="log in histori" :key="log.id">
+                                        <td style="font-weight: 600; color: var(--primary-color);">{{ log.id }}</td>
+                                        <td style="font-size: 13px;">{{ log.tanggal }}</td>
+                                        <td>
+                                            <span style="font-weight: 600; font-size: 13px;">{{ log.jenis }}</span>
+                                        </td>
+                                        <td style="max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                            {{ log.item }}
+                                        </td>
+                                        <td style="text-align: center; font-weight: 600;">
+                                            {{ log.qty !== 0 ? log.qty + ' buah' : '-' }}
+                                        </td>
+                                        <td>{{ log.penerima }}</td>
+                                        <td>
+                                            <span :class="['badge', 
+                                                log.status === 'Masuk' || log.status === 'Stok Masuk' || log.status === 'Selesai' || log.status === 'Aman' ? 'badge-success' : 
+                                                (log.status === 'Kirim' || log.status === 'Update' || log.status === 'Dalam Perjalanan' ? 'badge-primary' : 'badge-danger')
+                                            ]" style="font-size: 10px;">
+                                                {{ log.status }}
+                                            </span>
+                                        </td>
+                                        <td style="font-weight: 500; font-size: 13px;">{{ log.admin }}</td>
+                                    </tr>
+                                    <tr v-if="histori.length === 0">
+                                        <td colspan="8" style="text-align: center; color: var(--text-light); padding: 30px;">
+                                            Belum ada catatan aktivitas terekam.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- MEMUAT LOGIKA DATA & KOMPONEN (VUE INSTANCE) -->
+    <!-- data.js berisi credentials dummy pengguna -->
+    <script src="data.js"></script>
+    <!-- api.js mengelola fetch baseline & persistence di localStorage -->
+    <script src="js/services/api.js"></script>
+    <!-- Komponen visual: status-badge dan modal pop-up -->
+    <script src="js/components/status-badge.js"></script>
+    <script src="js/components/app-modal.js"></script>
+    <!-- Komponen utama: stock-table, order-form, dan do-tracking -->
+    <script src="js/components/stock-table.js"></script>
+    <script src="js/components/order-form.js"></script>
+    <script src="js/components/do-tracking.js"></script>
+    <!-- app.js menginisialisasi Vue root instance -->
+    <script src="js/app.js"></script>
+</body>
+</html>

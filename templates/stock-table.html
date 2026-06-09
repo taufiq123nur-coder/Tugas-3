@@ -1,0 +1,248 @@
+<div>
+    <!-- Bar Filter & Pencarian -->
+    <div class="card" style="margin-bottom: 20px;">
+        <h4 style="margin-bottom: 15px; color: var(--primary-color);">Filter & Pencarian Stok</h4>
+        <div class="filter-bar">
+            <!-- Pencarian berdasarkan judul/kode -->
+            <div class="filter-item" style="flex: 2; min-width: 250px;">
+                <label>Pencarian</label>
+                <div style="position: relative;">
+                    <input type="text" v-model="searchQuery" placeholder="Cari Kode atau Judul..." style="padding-right: 30px;">
+                    <i class="fas fa-search" style="position: absolute; right: 10px; top: 12px; color: var(--text-light);"></i>
+                </div>
+            </div>
+
+            <!-- Filter UT-Daerah -->
+            <div class="filter-item">
+                <label>UT-Daerah</label>
+                <select v-model="filterUPBJJ">
+                    <option value="">Semua Daerah</option>
+                    <option v-for="upbjj in upbjjList" :key="upbjj" :value="upbjj">{{ upbjj }}</option>
+                </select>
+            </div>
+
+            <!-- Filter Kategori Mata Kuliah (DEPENDENT OPTION: Muncul jika UT-Daerah dipilih) -->
+            <div class="filter-item" v-if="filterUPBJJ">
+                <label>Kategori Mata Kuliah</label>
+                <select v-model="filterKategori">
+                    <option value="">Semua Kategori</option>
+                    <option v-for="kat in kategoriList" :key="kat" :value="kat">{{ kat }}</option>
+                </select>
+            </div>
+
+            <!-- Pengurutan (Sorting) -->
+            <div class="filter-item">
+                <label>Urutkan Berdasarkan</label>
+                <select v-model="sortBy">
+                    <option value="judul">Judul Mata Kuliah</option>
+                    <option value="qty">Jumlah Stok (Terbanyak)</option>
+                    <option value="harga">Harga (Tertinggi)</option>
+                </select>
+            </div>
+
+            <!-- Tombol Aksi Tambah & Reset -->
+            <div style="display: flex; gap: 10px; align-items: flex-end; margin-bottom: 2px;">
+                <button class="btn btn-secondary btn-sm" @click="resetFilters" style="padding: 10px 15px;" title="Reset Filter">
+                    <i class="fas fa-undo"></i> Reset
+                </button>
+                <button class="btn btn-primary btn-sm" @click="openAddModal" style="padding: 10px 15px; font-weight: 600;">
+                    <i class="fas fa-plus"></i> Tambah Buku
+                </button>
+            </div>
+        </div>
+
+        <!-- Filter khusus stok Re-Order (qty < safety ATAU qty = 0) -->
+        <div class="filter-checkbox">
+            <input type="checkbox" id="chkReorder" v-model="filterReorder">
+            <label for="chkReorder" style="color: var(--danger); font-weight: 600;">
+                <i class="fas fa-exclamation-triangle"></i> Tampilkan Hanya Buku Perlu Re-order (Stok &lt; Safety / Kosong)
+            </label>
+        </div>
+    </div>
+
+    <!-- Tabel Daftar Stok -->
+    <div class="card">
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Kode MK</th>
+                        <th>Judul Mata Kuliah</th>
+                        <th>Kategori</th>
+                        <th>UT-Daerah</th>
+                        <th>Rak</th>
+                        <th>Harga</th>
+                        <th>Stok Tersedia</th>
+                        <th>Stok Safety</th>
+                        <th>Status</th>
+                        <th style="text-align: center; width: 120px;">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="(item, index) in filteredStok" :key="item.kode">
+                        <td style="font-weight: 600; color: var(--primary-color);">{{ item.kode }}</td>
+                        <td>{{ item.judul }}</td>
+                        <td>
+                            <span style="font-size: 13px; color: var(--text-light); font-weight: 500;">
+                                {{ item.kategori }}
+                            </span>
+                        </td>
+                        <td>{{ item.upbjj }}</td>
+                        <td><code style="background: #f1f5f9; padding: 2px 6px; border-radius: 4px;">{{ item.lokasiRak || '-' }}</code></td>
+                        <td style="font-weight: 500;">{{ item.harga | rupiah }}</td>
+                        <td style="font-weight: 600;">{{ item.qty | buah }}</td>
+                        <td style="color: var(--text-light);">{{ item.safety | buah }}</td>
+                        <td>
+                            <!-- Kolom Status dengan Tooltip Hover menampilkan catatanHTML -->
+                            <div class="tooltip-container">
+                                <status-badge :qty="item.qty" :safety="item.safety"></status-badge>
+                                <div class="tooltip-text" v-if="item.catatanHTML">
+                                    <div style="font-weight: 600; margin-bottom: 4px; border-bottom: 1px solid rgba(255,255,255,0.2); padding-bottom: 2px;">Catatan:</div>
+                                    <div v-html="item.catatanHTML"></div>
+                                </div>
+                                <div class="tooltip-text" v-else>
+                                    Tidak ada catatan khusus.
+                                </div>
+                            </div>
+                        </td>
+                        <td style="text-align: center;">
+                            <div style="display: flex; gap: 8px; justify-content: center;">
+                                <button class="btn btn-primary btn-sm" @click="openEditModal(item)" style="padding: 6px 10px; background-color: var(--primary-color);" title="Edit Stok">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn btn-danger btn-sm" @click="deleteItem(item)" style="padding: 6px 10px;" title="Hapus Buku">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr v-if="filteredStok.length === 0">
+                        <td colspan="10" style="text-align: center; color: var(--text-light); padding: 40px;">
+                            <i class="fas fa-box-open" style="font-size: 32px; margin-bottom: 10px; display: block; color: #cbd5e1;"></i>
+                            Tidak ada data bahan ajar yang cocok dengan filter aktif.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal 1: Tambah Bahan Ajar Baru -->
+    <app-modal :show="showAddModal" @close="closeAddModal">
+        <template v-slot:header>
+            <h3 style="color: var(--primary-color); display: flex; align-items: center; gap: 10px;">
+                <i class="fas fa-boxes" style="color: var(--secondary-color);"></i> Tambah Buku Baru
+            </h3>
+        </template>
+        <template v-slot:body>
+            <div style="max-height: 60vh; overflow-y: auto; padding-right: 5px;">
+                <div class="form-group">
+                    <label>Kode Mata Kuliah <small style="color: var(--danger);">*</small></label>
+                    <input type="text" v-model="newItem.kode" placeholder="Contoh: EKMA4116" required @keyup.enter="submitAdd">
+                </div>
+                <div class="form-group">
+                    <label>Judul Mata Kuliah <small style="color: var(--danger);">*</small></label>
+                    <input type="text" v-model="newItem.judul" placeholder="Contoh: Pengantar Manajemen" required @keyup.enter="submitAdd">
+                </div>
+                <div class="form-group">
+                    <label>Kategori Mata Kuliah <small style="color: var(--danger);">*</small></label>
+                    <select v-model="newItem.kategori" required>
+                        <option value="">Pilih Kategori</option>
+                        <option v-for="kat in kategoriList" :key="kat" :value="kat">{{ kat }}</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>UT-Daerah <small style="color: var(--danger);">*</small></label>
+                    <select v-model="newItem.upbjj" required>
+                        <option value="">Pilih UT Daerah</option>
+                        <option v-for="upbjj in upbjjList" :key="upbjj" :value="upbjj">{{ upbjj }}</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Lokasi Rak</label>
+                    <input type="text" v-model="newItem.lokasiRak" placeholder="Contoh: R1-A3" @keyup.enter="submitAdd">
+                </div>
+                <div class="form-group">
+                    <label>Harga (Rp) <small style="color: var(--danger);">*</small></label>
+                    <input type="number" v-model.number="newItem.harga" placeholder="65000" min="0" required @keyup.enter="submitAdd">
+                </div>
+                <div class="form-group">
+                    <label>Jumlah Stok Awal (Buah) <small style="color: var(--danger);">*</small></label>
+                    <input type="number" v-model.number="newItem.qty" placeholder="10" min="0" required @keyup.enter="submitAdd">
+                </div>
+                <div class="form-group">
+                    <label>Batas Stok Safety (Buah) <small style="color: var(--danger);">*</small></label>
+                    <input type="number" v-model.number="newItem.safety" placeholder="5" min="0" required @keyup.enter="submitAdd">
+                </div>
+                <div class="form-group">
+                    <label>Catatan Tambahan (Format HTML)</label>
+                    <textarea v-model="newItem.catatanHTML" rows="2" placeholder="Contoh: <em>Edisi 2024</em>"></textarea>
+                </div>
+            </div>
+        </template>
+        <template v-slot:footer>
+            <button class="btn btn-secondary btn-sm" @click="closeAddModal">Batal</button>
+            <button class="btn btn-primary btn-sm" @click="submitAdd" style="font-weight: 600;">
+                <i class="fas fa-save"></i> Simpan Buku
+            </button>
+        </template>
+    </app-modal>
+
+    <!-- Modal 2: Edit / Update Bahan Ajar -->
+    <app-modal :show="showEditModal" @close="closeEditModal">
+        <template v-slot:header>
+            <h3 style="color: var(--primary-color); display: flex; align-items: center; gap: 10px;">
+                <i class="fas fa-edit" style="color: var(--secondary-color);"></i> Edit Data Buku
+            </h3>
+        </template>
+        <template v-slot:body>
+            <div style="max-height: 60vh; overflow-y: auto; padding-right: 5px;" v-if="editingItem">
+                <p style="font-size: 13px; color: var(--text-light); margin-bottom: 15px;">
+                    Mengubah data untuk kode: <strong>{{ editingItem.kode }}</strong>
+                </p>
+                <div class="form-group">
+                    <label>Judul Mata Kuliah <small style="color: var(--danger);">*</small></label>
+                    <input type="text" v-model="editingItem.judul" required @keyup.enter="submitEdit">
+                </div>
+                <div class="form-group">
+                    <label>Kategori Mata Kuliah <small style="color: var(--danger);">*</small></label>
+                    <select v-model="editingItem.kategori" required>
+                        <option v-for="kat in kategoriList" :key="kat" :value="kat">{{ kat }}</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>UT-Daerah <small style="color: var(--danger);">*</small></label>
+                    <select v-model="editingItem.upbjj" required>
+                        <option v-for="upbjj in upbjjList" :key="upbjj" :value="upbjj">{{ upbjj }}</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Lokasi Rak</label>
+                    <input type="text" v-model="editingItem.lokasiRak" @keyup.enter="submitEdit">
+                </div>
+                <div class="form-group">
+                    <label>Harga (Rp) <small style="color: var(--danger);">*</small></label>
+                    <input type="number" v-model.number="editingItem.harga" min="0" required @keyup.enter="submitEdit">
+                </div>
+                <div class="form-group">
+                    <label>Jumlah Stok (Buah) <small style="color: var(--danger);">*</small></label>
+                    <input type="number" v-model.number="editingItem.qty" min="0" required @keyup.enter="submitEdit">
+                </div>
+                <div class="form-group">
+                    <label>Batas Stok Safety (Buah) <small style="color: var(--danger);">*</small></label>
+                    <input type="number" v-model.number="editingItem.safety" min="0" required @keyup.enter="submitEdit">
+                </div>
+                <div class="form-group">
+                    <label>Catatan Tambahan (Format HTML)</label>
+                    <textarea v-model="editingItem.catatanHTML" rows="2"></textarea>
+                </div>
+            </div>
+        </template>
+        <template v-slot:footer>
+            <button class="btn btn-secondary btn-sm" @click="closeEditModal">Batal</button>
+            <button class="btn btn-primary btn-sm" @click="submitEdit" style="font-weight: 600;">
+                <i class="fas fa-check"></i> Perbarui Data
+            </button>
+        </template>
+    </app-modal>
+</div>
